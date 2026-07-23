@@ -53,7 +53,10 @@ def run(input_file, n_events):
 
     for _ in range(n_events):
         app_mgr.run(1)
-        decay = find_signal_decay(evt["/Event/MC/Particles"])
+        parts = evt["/Event/MC/Particles"]
+        if not parts:
+            break
+        decay = find_signal_decay(parts)
         if decay is None:
             continue
 
@@ -61,9 +64,9 @@ def run(input_file, n_events):
         ut_hits = particle_indices_with_hits(evt["/Event/MC/UT/Hits"])
         ms_hits = particle_indices_with_hits(evt["/Event/MC/MS/Hits"])
 
-        vp += is_reconstructible(decay, vp_hits, strict_lc=True)
-        ut += is_reconstructible(decay, ut_hits, strict_lc=True)
-        ms += is_reconstructible(decay, ms_hits, strict_lc=False)
+        vp += int(is_reconstructible(decay, vp_hits, strict_lc=True))
+        ut += int(is_reconstructible(decay, ut_hits, strict_lc=True))
+        ms += int(is_reconstructible(decay, ms_hits, strict_lc=False))
 
     return AcceptanceResult(vp, ut, ms)
 
@@ -76,7 +79,7 @@ def main():
     args = parser.parse_args()
 
     summary = format_summary(run(args.input_file, args.n_events))
-    with open(args.output, "w") as handle:
+    with open(args.output, "w", encoding="utf-8") as handle:
         handle.write(summary + "\n")
     print(summary)
 

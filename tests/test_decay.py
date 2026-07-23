@@ -1,6 +1,15 @@
-from lcstar_analysis.decay import daughters_by_mother, SignalDecay, find_signal_decay
+import pytest
+
+from lcstar_analysis.decay import (
+    SignalDecay,
+    daughters_by_mother,
+    find_signal_decay,
+    is_detected,
+    is_reconstructible,
+    particle_indices_with_hits,
+)
 from lcstar_analysis.particles import KAON, LC, LCSTAR, PION, PROTON
-from tests.fakes import FakeParticle
+from tests.fakes import FakeHit, FakeParticle
 
 
 def test_daughters_by_mother_groups_under_correct_mother():
@@ -16,6 +25,15 @@ def test_daughters_by_mother_skips_motherless():
     mom = FakeParticle(index=0, pid=4122)
     result = daughters_by_mother([mom])
     assert result == {}
+
+
+def test_daughters_by_mother_separates_distinct_mothers():
+    mom_a = FakeParticle(index=0, pid=4122)
+    mom_b = FakeParticle(index=1, pid=-4122)
+    a1 = FakeParticle(index=2, pid=2212, mother=mom_a)
+    b1 = FakeParticle(index=3, pid=-2212, mother=mom_b)
+    result = daughters_by_mother([mom_a, mom_b, a1, b1])
+    assert result == {0: [(2, 2212)], 1: [(3, -2212)]}
 
 
 def build_signal_event(sign=1):
@@ -58,16 +76,6 @@ def test_find_signal_decay_missing_kaon_returns_none():
 def test_find_signal_decay_no_lcstar_returns_none():
     event = [p for p in build_signal_event() if p.index() != 0]
     assert find_signal_decay(event) is None
-
-
-import pytest
-
-from lcstar_analysis.decay import (
-    is_detected,
-    is_reconstructible,
-    particle_indices_with_hits,
-)
-from tests.fakes import FakeHit
 
 
 def test_is_detected_all_mode():
