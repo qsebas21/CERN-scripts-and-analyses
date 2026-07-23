@@ -7,6 +7,30 @@ simulated event it identifies a complete signal decay and checks whether the
 decay products leave hits in the VELO (VP), Upstream Tracker (UT), and Magnet
 Stations (MS), then reports the gain `1 + ms/(vp+ut)` from adding MS coverage.
 
+## Branches
+
+- **`main`** — the original analysis as written in 2022: a set of interactive,
+  lab-notebook-style scripts (`script_v3.py`, `interactive.py`, `analysis.py`,
+  `example.py`, `tests_sandbox.py`).
+- **`refactor/lcstar-analysis`** (this branch) — a 2026 AI-assisted refactor of
+  that work into a tested, documented package. The 2022 scripts are preserved
+  under `notebooks/` for reference.
+
+### What the refactor changed
+
+- Fixed two silent bugs in `script_v3.py` that made the acceptance loop count
+  nothing: a daughters dict keyed by store-index but read by PID, and a `set`
+  indexed positionally — both hidden by bare `except:`.
+- Split the pipeline into `lcstar_analysis/`: pure reconstruction/detection
+  logic (`decay.py`, no Gaudi import) separated from the Gaudi I/O
+  (`gaudi_setup.py`, `run_acceptance.py`).
+- Added a `pytest` suite (21 tests) that runs with no LHCb stack and no `.sim`
+  file, using fakes that mimic the real Gaudi objects.
+- Replaced copy-pasted particle/antiparticle branches with a single `sign`
+  multiplier, narrowed the bare excepts, migrated to Python 3.14 syntax and
+  f-strings, and deduplicated the Gaudi boilerplate.
+- Archived the 2022 scratch scripts under `notebooks/` and added this README.
+
 ## Layout
 
 | Path | Purpose |
