@@ -58,3 +58,52 @@ def test_find_signal_decay_missing_kaon_returns_none():
 def test_find_signal_decay_no_lcstar_returns_none():
     event = [p for p in build_signal_event() if p.index() != 0]
     assert find_signal_decay(event) is None
+
+
+import pytest
+
+from lcstar_analysis.decay import (
+    is_detected,
+    is_reconstructible,
+    particle_indices_with_hits,
+)
+from tests.fakes import FakeHit
+
+
+def test_is_detected_all_mode():
+    assert is_detected([1, 2, 3], {1, 2, 3}, mode="all") is True
+    assert is_detected([1, 2, 3], {1, 2}, mode="all") is False
+
+
+def test_is_detected_any_mode():
+    assert is_detected([1, 2, 3], {2}, mode="any") is True
+    assert is_detected([1, 2, 3], set(), mode="any") is False
+
+
+def test_is_detected_unknown_mode_raises():
+    with pytest.raises(ValueError):
+        is_detected([1], {1}, mode="most")
+
+
+def test_is_reconstructible_strict_needs_all_lc_daughters():
+    decay = find_signal_decay(build_signal_event())
+    # Λc* pion present (2) but only two of three Λc daughters (4, 5) -> strict False.
+    assert is_reconstructible(decay, {2, 4, 5}, strict_lc=True) is False
+    # All three Λc daughters + one Λc* daughter -> strict True.
+    assert is_reconstructible(decay, {2, 4, 5, 6}, strict_lc=True) is True
+
+
+def test_is_reconstructible_loose_needs_any_lc_daughter():
+    decay = find_signal_decay(build_signal_event())
+    # One Λc* daughter (2) + one Λc daughter (4) -> loose True, strict False.
+    assert is_reconstructible(decay, {2, 4}, strict_lc=False) is True
+    assert is_reconstructible(decay, {2, 4}, strict_lc=True) is False
+    # No Λc* daughter at all -> False even in loose mode.
+    assert is_reconstructible(decay, {4, 5, 6}, strict_lc=False) is False
+
+
+def test_particle_indices_with_hits_filters_non_signal():
+    p_signal = FakeParticle(index=4, pid=-2212)   # antiproton, |pid| in SIGNAL_PIDS
+    p_noise = FakeParticle(index=9, pid=22)        # photon, filtered out
+    hits = [FakeHit(p_signal), FakeHit(p_noise), FakeHit(p_signal)]
+    assert particle_indices_with_hits(hits) == {4}

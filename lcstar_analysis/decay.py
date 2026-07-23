@@ -8,7 +8,7 @@ fakes alike.
 
 from dataclasses import dataclass
 
-from lcstar_analysis.particles import KAON, LC, LCSTAR, PION, PROTON
+from lcstar_analysis.particles import KAON, LC, LCSTAR, PION, PROTON, SIGNAL_PIDS
 
 
 @dataclass(frozen=True)
@@ -91,3 +91,38 @@ def find_signal_decay(particles):
             pion=lc[sign * PION],
         )
     return None
+
+
+def is_detected(indices, hit_indices, mode="all"):
+    """Whether the given store indices appear in a set of hit-producer indices.
+
+    ``mode="all"`` requires every index; ``mode="any"`` requires at least one.
+    """
+    if mode == "all":
+        return all(index in hit_indices for index in indices)
+    if mode == "any":
+        return any(index in hit_indices for index in indices)
+    raise ValueError(f"unknown mode {mode!r} (expected 'all' or 'any')")
+
+
+def is_reconstructible(decay, hit_indices, *, strict_lc):
+    """Whether a signal decay is reconstructible in one subsystem's hits.
+
+    The Λc* side needs *any* of its daughters detected. The Λc side needs *all*
+    of p/K/π when ``strict_lc`` (VELO, UT) and *any* otherwise (Magnet Stations).
+    """
+    star_ok = is_detected(decay.lcstar_daughters, hit_indices, mode="any")
+    lc_ok = is_detected(
+        decay.lc_daughters, hit_indices, mode="all" if strict_lc else "any"
+    )
+    return star_ok and lc_ok
+
+
+def particle_indices_with_hits(hits, keep_pids=SIGNAL_PIDS):
+    """Store indices of signal particles that produced at least one hit."""
+    indices = set()
+    for hit in hits:
+        particle = hit.mcParticle()
+        if abs(particle.particleID().pid()) in keep_pids:
+            indices.add(particle.index())
+    return indices
