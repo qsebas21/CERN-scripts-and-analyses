@@ -1,0 +1,12 @@
+[project]
+name = "lcstar-analysis"
+version = "0.1.0"
+description = "LHCb Λc(4214)* → Λc π π detector-acceptance analysis over Gaudi MC simulation."
+requires-python = ">=3.14"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
