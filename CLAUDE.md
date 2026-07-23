@@ -93,3 +93,11 @@ on top of VELO+UT coverage.
 ## Git commit messages
 
 - Do NOT add a `Claude-Session:` trailer (or any session link) to commit messages.
+
+## Current structure (post-refactor)
+
+The maintained pipeline lives in `lcstar_analysis/` (`particles.py`, `decay.py`,
+`gaudi_setup.py`, `run_acceptance.py`), tested under `tests/` with Gaudi fakes.
+`decay.py`/`particles.py` must stay Gaudi-free. The original scratch scripts are
+archived, unmaintained, under `notebooks/`. `script_v3.py` has been superseded by
+`lcstar_analysis/run_acceptance.py`.
